@@ -1,30 +1,43 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:library_boyko/main.dart';
+import 'package:library_boyko/models/book.dart';
+import 'package:library_boyko/models/catalog.dart';
+import 'package:library_boyko/state/library_state.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('каталог: 15–20 книг, унікальні id, усі жанри представлені', () {
+    expect(catalog.length, inInclusiveRange(15, 20));
+    expect(catalog.map((b) => b.id).toSet().length, catalog.length);
+    for (final g in Genre.values) {
+      expect(catalog.any((b) => b.genre == g), isTrue, reason: g.label);
+    }
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('findBook і Genre.fromSlug', () {
+    expect(findBook('17')?.title, 'Гобіт');
+    expect(findBook('999'), isNull);
+    expect(Genre.fromSlug('science'), Genre.science);
+    expect(Genre.fromSlug('bad'), isNull);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('валідація форми читача', () {
+    expect(LibraryState.validateName('В'), isNotNull);
+    expect(LibraryState.validateName('Вадим'), isNull);
+    expect(LibraryState.validateTicket('12345'), isNotNull);
+    expect(LibraryState.validateTicket('43001a'), isNotNull);
+    expect(LibraryState.validateTicket('430017'), isNull);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('вхід і вихід сповіщають router (refreshListenable)', () {
+    final s = LibraryState();
+    var n = 0;
+    s.addListener(() => n++);
+    s.signIn(' Вадим ', '430017');
+    expect(s.loggedIn, isTrue);
+    expect(s.reader!.name, 'Вадим');
+    s.signOut();
+    expect(s.loggedIn, isFalse);
+    expect(n, 2);
+    s.dispose();
   });
 }
